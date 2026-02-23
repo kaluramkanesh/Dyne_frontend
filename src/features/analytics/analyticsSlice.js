@@ -3,9 +3,14 @@ import * as api from "./analyticsAPI";
 
 export const getProducts = createAsyncThunk(
     "analytics/getProducts",
-    async () => {
-        const res = await api.fetchProducts();
-        return res.data.data;
+    async (params = {}) => {
+
+        const res = await api.fetchProducts(params);
+
+        return {
+            products: res.data.data.data,
+            pagination: res.data.data.pagination
+        };
     }
 );
 
@@ -15,19 +20,18 @@ export const uploadExcel = createAsyncThunk(
 
         const res = await api.uploadFile(formData);
 
-        // refresh products after upload
-        dispatch(getProducts());
+        dispatch(getProducts()); // refresh
 
         return res.data;
     }
 );
-
 
 const analyticsSlice = createSlice({
     name: "analytics",
     initialState: {
         loading: false,
         data: [],
+        pagination: {},
         error: null,
     },
     extraReducers: (builder) => {
@@ -37,7 +41,8 @@ const analyticsSlice = createSlice({
             })
             .addCase(getProducts.fulfilled, (state, action) => {
                 state.loading = false;
-                state.data = action.payload;
+                state.data = action.payload.products;
+                state.pagination = action.payload.pagination;
             })
             .addCase(getProducts.rejected, (state, action) => {
                 state.loading = false;
@@ -46,4 +51,4 @@ const analyticsSlice = createSlice({
     },
 });
 
-export default analyticsSlice.reducer;  // 👈 VERY IMPORTANT
+export default analyticsSlice.reducer;

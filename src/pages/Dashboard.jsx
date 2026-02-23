@@ -4,7 +4,10 @@ import {
     TextField,
     Select,
     MenuItem,
-    CircularProgress
+    CircularProgress,
+    Pagination,
+    Stack,
+    Typography
 } from "@mui/material";
 
 import { useDispatch, useSelector } from "react-redux";
@@ -13,7 +16,6 @@ import { useEffect, useMemo, useState } from "react";
 import { getProducts } from "../features/analytics/analyticsSlice";
 
 import ProductTable from "../components/common/ProductTable";
-
 import CustomBarChart from "../components/charts/BarChart";
 import HistogramChart from "../components/charts/HistogramChart";
 
@@ -29,30 +31,36 @@ export default function Dashboard() {
 
     const dispatch = useDispatch();
 
-    const { data, loading } = useSelector(s => s.analytics);
+    const { data = [], loading, pagination } =
+        useSelector(s => s.analytics);
 
     const [search, setSearch] = useState("");
     const [category, setCategory] = useState("all");
     const [rating, setRating] = useState("all");
+    const [page, setPage] = useState(1);
 
+    // 🔥 Fetch products with pagination
     useEffect(() => {
-        dispatch(getProducts());
-    }, []);
+        dispatch(getProducts({ page, limit: 100 }));
+    }, [page, dispatch]);
 
-    // FILTER LOGIC (EXACT REQUIREMENT)
-
+    // 🔥 Filter logic (SAFE)
     const filtered = useMemo(() => {
 
         return data.filter(p => {
 
+            const name = p?.name || "";
+            const cat = p?.category || "";
+            const rate = Number(p?.rating || 0);
+
             const matchSearch =
-                p.name.toLowerCase().includes(search.toLowerCase());
+                name.toLowerCase().includes(search.toLowerCase());
 
             const matchCategory =
-                category === "all" || p.category.includes(category);
+                category === "all" || cat.includes(category);
 
             const matchRating =
-                rating === "all" || Number(p.rating) >= Number(rating);
+                rating === "all" || rate >= Number(rating);
 
             return matchSearch && matchCategory && matchRating;
 
@@ -60,21 +68,25 @@ export default function Dashboard() {
 
     }, [data, search, category, rating]);
 
-    // CHART DATA
 
+    // 🔥 Chart Data
     const categoryChart = getProductsPerCategory(filtered);
     const topReviewed = getTopReviewed(filtered);
     const discountHistogram = getDiscountHistogram(filtered);
     const avgRatingChart = getCategoryAvgRating(filtered);
 
     if (loading)
-        return <CircularProgress />;
+        return (
+            <Box sx={{ display: "flex", justifyContent: "center", mt: 5 }}>
+                <CircularProgress />
+            </Box>
+        );
 
     return (
 
         <Box sx={{ p: 3 }}>
 
-            {/* FILTERS */}
+            {/* FILTER SECTION */}
 
             <Grid container spacing={2}>
 
@@ -94,7 +106,9 @@ export default function Dashboard() {
                         onChange={e => setCategory(e.target.value)}
                     >
                         <MenuItem value="all">All Categories</MenuItem>
-                        <MenuItem value="Home&Kitchen">Home & Kitchen</MenuItem>
+                        <MenuItem value="Home&Kitchen">
+                            Home & Kitchen
+                        </MenuItem>
                     </Select>
                 </Grid>
 
@@ -112,11 +126,42 @@ export default function Dashboard() {
 
             </Grid>
 
+
             {/* TABLE */}
 
             <Box sx={{ mt: 3 }}>
                 <ProductTable rows={filtered} />
             </Box>
+
+
+            {/* ✅ PROFESSIONAL PAGINATION */}
+
+            <Stack
+                spacing={2}
+                alignItems="center"
+                sx={{ mt: 4 }}
+            >
+
+                <Typography variant="body2" color="text.secondary">
+                    Page {pagination?.page || 1} of {pagination?.totalPages || 1}
+                </Typography>
+
+                <Pagination
+                    count={pagination?.totalPages || 1}
+                    page={page}
+                    color="primary"
+                    shape="rounded"
+                    size="large"
+                    onChange={(e, value) => setPage(value)}
+                    sx={{
+                        "& .MuiPaginationItem-root": {
+                            fontWeight: 600
+                        }
+                    }}
+                />
+
+            </Stack>
+
 
             {/* CHARTS */}
 

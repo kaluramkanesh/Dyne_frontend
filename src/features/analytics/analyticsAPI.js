@@ -1,7 +1,7 @@
 import axiosClient from "../../services/axiosClient";
 
-export const fetchProducts = () => {
-    return axiosClient.get("/products");
+export const fetchProducts = (params) => {
+    return axiosClient.get("/products", { params });
 };
 
 export const uploadFile = (formData) => {
